@@ -1,6 +1,8 @@
 import os
 import time
 import requests
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 # Telegram bilgilerini Render'dan alacağız
 TOKEN = os.environ.get("TELEGRAM_TOKEN")
@@ -26,11 +28,27 @@ def check_whales():
             price = float(t["price"])
             usd = qty * price
             if usd > 500000:  # 500k dolar üstü = balina
-                msg = f"🐋 BALİNA ALARMI!\n{qty:.4f} BTC ~ ${usd:,.0f}\nFiyat: ${price:,.2f}"
+                msg = f"🐋 BALİNA ALARMI!\n{qty:.4f} BTC - ${usd:,.0f}"
                 print(msg)
                 send_telegram(msg)
     except Exception as e:
         print("Hata:", e)
+
+# --- Render bedava için port açma, buna dokunma ---
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Bot calisiyor")
+    def log_message(self, *a):
+        pass
+
+def keep_alive():
+    port = int(os.environ.get("PORT", 10000))
+    HTTPServer(("0.0.0.0", port), Handler).serve_forever()
+
+threading.Thread(target=keep_alive, daemon=True).start()
+# --- bitti ---
 
 print("Balina botu başladı...")
 send_telegram("🐋 Balina botu çalışmaya başladı!")
